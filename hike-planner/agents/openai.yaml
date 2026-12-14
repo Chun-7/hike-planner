@@ -1,0 +1,4 @@
+interface:
+  display_name: "Hike Planner"
+  short_description: "规划户外徒步与登山行程，对比路线、累计爬升、交互地图与通行风险"
+  default_prompt: "请用 $hike-planner 为我规划一次户外徒步，先确认会影响选线的信息，再给出中文行程、交互地图和注意事项。"

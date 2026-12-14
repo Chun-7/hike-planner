@@ -1,0 +1,481 @@
+<div id="hike-route-map" data-inline="true">
+  <h3 data-map-title></h3>
+  <div class="hike-tools" aria-label="地图操作">
+    <div class="hike-controls" data-modes></div>
+    <div class="hike-controls">
+      <label data-section-label hidden>分段 <select class="form-select" data-section></select></label>
+    </div>
+  </div>
+  <div class="hike-frame">
+    <div class="hike-viewport">
+      <svg data-map aria-label="可拖动、缩放和旋转的户外步道图" role="img">
+        <g data-world><g data-base></g><g data-lines></g></g>
+        <g data-markers></g>
+      </svg>
+      <div data-satellite hidden></div>
+      <button type="button" class="btn hike-compass" data-north aria-label="拖动旋转地图，点击恢复北朝上" data-tooltip="拖动旋转，点击恢复北朝上">
+        <span class="hike-needle" data-arrow aria-hidden="true"><i></i><i></i></span>
+      </button>
+    </div>
+    <div class="hike-legend" data-legend aria-label="图例"></div>
+  </div>
+  <div class="hike-end">
+    <p data-info role="status" aria-live="polite"></p>
+    <a data-source href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" hidden>© OpenStreetMap contributors</a>
+  </div>
+  <p data-empty hidden>当前没有可推荐的路线，请查看封闭或待核实说明。</p>
+  <script type="application/json" data-route-data>@@DATA@@</script>
+</div>
+<style>
+  #hike-route-map { --hike-red: var(--red, #ff4141); --hike-blue: var(--blue, #0969ee); --hike-ink: var(--foreground, #17212e); --hike-back: var(--background, #fff); }
+  #hike-route-map [data-map-title] { padding-inline-end: 4rem; overflow-wrap: anywhere; }
+  #hike-route-map[data-inline="false"] .hike-controls button { border-radius: 999px; }
+  #hike-route-map[data-inline="false"] .hike-controls button[aria-pressed="true"] { color: white; background: #067fe9; border-color: #067fe9; }
+  #hike-route-map [hidden] { display: none !important; }
+  #hike-route-map .hike-tools, #hike-route-map .hike-controls, #hike-route-map .hike-end {
+    display: flex; align-items: center; flex-wrap: wrap; gap: .38rem;
+  }
+  #hike-route-map .hike-tools, #hike-route-map .hike-end { justify-content: space-between; margin: .4rem 0; }
+  #hike-route-map .hike-end p { margin: 0; }
+  #hike-route-map .hike-end a { font-size: .82em; }
+  #hike-route-map .hike-viewport { position: relative; }
+  #hike-route-map [data-map] { display: block; width: 100%; height: clamp(315px, 52vw, 500px); touch-action: none; cursor: grab; background: var(--muted, #eaeaea); }
+  #hike-route-map [data-satellite] { position: absolute; z-index: 1; inset: 0; background: #172820; }
+  #hike-route-map [data-map]:active { cursor: grabbing; }
+  #hike-route-map [data-map] polyline { fill: none; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+  #hike-route-map .hike-base { stroke: var(--muted-foreground, #67717b); opacity: .55; stroke-width: 1; }
+  #hike-route-map .hike-base[data-layer="paths"] { stroke-dasharray: 3 3; }
+  #hike-route-map .hike-base[data-layer="roads"] { opacity: .44; stroke-width: 1.45; }
+  #hike-route-map .hike-base[data-layer="water"] { stroke: var(--hike-blue); opacity: .62; stroke-width: 1.35; }
+  #hike-route-map .hike-area { stroke: none; opacity: .28; }
+  #hike-route-map .hike-area[data-layer="forest"] { fill: var(--green, #56845b); }
+  #hike-route-map .hike-area[data-layer="meadow"] { fill: var(--yellow, #c8bf69); }
+  #hike-route-map .hike-area[data-layer="built"] { fill: var(--orange, #bfa382); }
+  #hike-route-map .hike-area[data-layer="lake"] { fill: var(--hike-blue); opacity: .35; }
+  #hike-route-map .hike-route[data-color="red"], #hike-route-map .hike-swatch[data-color="red"] { color: var(--hike-red); }
+  #hike-route-map .hike-route[data-color="blue"], #hike-route-map .hike-swatch[data-color="blue"] { color: var(--hike-blue); }
+  #hike-route-map .hike-route { stroke: currentColor; stroke-width: 8; }
+  #hike-route-map .hike-route[data-color="blue"] { stroke-width: 5; stroke-dasharray: 11 8; stroke-linecap: butt; }
+  #hike-route-map .hike-compass { position: absolute; z-index: 3; inset: .5rem .5rem auto auto; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 100%; touch-action: none; }
+  #hike-route-map .hike-needle { display: grid; grid-template-rows: 1fr 1fr; width: 16px; height: 32px; transform-origin: center; }
+  #hike-route-map .hike-needle i:first-child { background: linear-gradient(90deg, #f45149 50%, #bb2728 50%); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+  #hike-route-map .hike-needle i:last-child { background: linear-gradient(90deg, #267fc8 50%, #17538e 50%); clip-path: polygon(0 0, 100% 0, 50% 100%); }
+  #hike-route-map .hike-legend { margin: .35rem 0; display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .5rem; font-size: .8em; }
+  #hike-route-map .hike-swatch { display: inline-block; margin-right: .2em; }
+  #hike-route-map .hike-swatch[data-color] { width: 1.65em; vertical-align: middle; border-top: 4px solid currentColor; }
+  #hike-route-map .hike-swatch[data-color="blue"] { border-top: 3px dashed currentColor; }
+  #hike-route-map .hike-compass { background: var(--background, #fff); border: 1px solid var(--border, #ddd); }
+  #hike-route-map [data-section] { max-width: min(70vw, 310px); }
+  #hike-route-map [data-marker] { cursor: pointer; }
+  #hike-route-map [data-marker] text { fill: var(--hike-ink); stroke: var(--hike-back); stroke-width: 3; paint-order: stroke fill; font-size: 12px; }
+  #hike-route-map [data-marker="endpoint"] text { font-size: var(--font-size-base, 14px); font-weight: 500; }
+  #hike-route-map [data-marker="background"] { cursor: inherit; pointer-events: none; }
+  #hike-route-map [data-marker="background"] text { font-size: 11px; fill: var(--muted-foreground, #7c899a); }
+  #hike-route-map [data-marker] circle { fill: var(--hike-ink); stroke: var(--hike-back); stroke-width: 1.5; }
+  #hike-route-map .hike-satellite-pin { color: #fff; background: #22362ee6; padding: .15rem .35rem; border-radius: 4px; white-space: nowrap; font: 500 12px system-ui, sans-serif; }
+</style>
+<script>
+(() => {
+  const root = document.getElementById("hike-route-map");
+  const get = (key) => root.querySelector("[data-" + key + "]");
+  const data = JSON.parse(get("route-data").textContent);
+  get("map-title").textContent = data.title;
+  const map = get("map"), world = get("world"), svgNS = "http://www.w3.org/2000/svg";
+  if (!data.routes.length) {
+    root.querySelector(".hike-tools").hidden = true;
+    root.querySelector(".hike-frame").hidden = true;
+    get("empty").hidden = false;
+    return;
+  }
+  const origin = data.routes[0].segments[0].path[0][1];
+  const symbols = { endpoint: "◎", ticket: "●", temple: "寺", viewpoint: "◆", lodging: "■", background: "" };
+  data.kinds.endpoint = "起终点";
+  const north = get("north"), arrow = get("arrow"), info = get("info");
+  const attribution = get("source");
+  const pointers = new Map();
+  let selected = -1, segmentIndex = -1, width = 0, height = 0, frame = 0, satellite = null;
+  let center = [0, 0], scale = 256, angle = 0, overviewScale = 0;
+
+  function element(tag, attributes, parent) {
+    const node = document.createElementNS(svgNS, tag);
+    for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
+    parent.append(node);
+    return node;
+  }
+  function project([latitude, longitude]) {
+    const lat = Math.max(-85.05112878, Math.min(85.05112878, latitude)) * Math.PI / 180;
+    const lon = ((longitude - origin + 540) % 360 - 180) / 360;
+    return [lon, -Math.log(Math.tan(Math.PI / 4 + lat / 2)) / (2 * Math.PI)];
+  }
+  function line(points, attributes, parent, tag = "polyline") {
+    return element(tag, { ...attributes, points: points.map(point => point.join(",")).join(" ") }, parent);
+  }
+  const areas = new Set(["forest", "meadow", "built", "lake"]);
+  for (const [layer, paths] of Object.entries(data.basemap)) {
+    const filled = areas.has(layer);
+    for (const path of paths) line(path.map(project), { class: filled ? "hike-area" : "hike-base", "data-layer": layer },
+                                  get("base"), filled ? "polygon" : "polyline");
+  }
+  const routes = data.routes.map((route, index) => {
+    const pieces = route.segments.map(segment => segment.path.map(project));
+    const lines = pieces.map(points => line(points, { class: "hike-route", "data-color": route.color }, get("lines")));
+    // Suppress double dashes on a return leg following the exact same path.
+    const keys = pieces.map(points => [points.join("|"), [...points].reverse().join("|")].sort()[0]);
+    return { ...route, index, geometry: pieces.flat(), lines, pieces, keys };
+  });
+  const segmentPicker = get("section"), segmentLabel = get("section-label");
+  function activeSegments() {
+    return selected >= 0 ? routes[selected] : routes.length === 1 ? routes[0] : null;
+  }
+  function populateSegments() {
+    const route = activeSegments();
+    segmentLabel.hidden = !route || route.segments.length < 2;
+    segmentPicker.replaceChildren(new Option("全部路段", "-1"));
+    if (route) {
+      route.segments.forEach((segment, index) => segmentPicker.add(new Option(segment.label, String(index))));
+    }
+  }
+  segmentPicker.addEventListener("change", () => {
+    const route = activeSegments();
+    if (!route) return;
+    segmentIndex = Number(segmentPicker.value);
+    satellite?.focus(selected, segmentIndex);
+    if (segmentIndex < 0) {
+      fit(route.geometry);
+      info.textContent = route.status;
+      return;
+    }
+    const segment = route.segments[segmentIndex];
+    fit(route.pieces[segmentIndex]);
+    info.textContent = [segment.label, segment.distance, "累计爬升 " + segment.ascent].join(" · ");
+  });
+  const modes = [];
+  function mode(index, label) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "btn";
+    button.textContent = label;
+    button.addEventListener("click", () => {
+      selected = index;
+      segmentIndex = -1;
+      populateSegments();
+      satellite?.focus(selected, segmentIndex);
+      fit(index < 0 ? routes.flatMap(route => route.geometry) : routes[index].geometry);
+      info.textContent = index < 0 ? "" : routes[index].status + (routes[index].notice ? " · " + routes[index].notice : "");
+    });
+    modes.push({ index, button });
+    get("modes").append(button);
+  }
+  mode(-1, "全程");
+  for (const route of routes) mode(route.index, route.name);
+  populateSegments();
+  info.textContent = [...new Set(routes.map(route => route.status))].join(" · ");
+
+  // Use the first and last recorded points, including shared and circular itineraries.
+  const endpoints = [];
+  const close = (a, b) => Math.hypot(a[0] - b[0], (a[1] - b[1]) * Math.cos(a[0] * Math.PI / 180)) < .00032;
+  for (const route of routes) {
+    for (const [name, role, point] of [[route.start, "起点", route.segments[0].path[0]],
+                                      [route.finish, "终点", route.segments.at(-1).path.at(-1)]]) {
+      let pin = endpoints.find(p => close(p.point, point) && (p.place === name || p.point.join() === point.join()));
+      if (!pin) {
+        pin = { place: name, kind: "endpoint", point, roles: new Map(), routes: new Set() };
+        endpoints.push(pin);
+      }
+      pin.routes.add(route.index);
+      pin.roles.set(route.index, pin.roles.has(route.index) ? "起终点" : role);
+    }
+  }
+  function endpointName(pin, choice) {
+    const roles = [...pin.roles].filter(([index]) => choice < 0 || choice === index);
+    const label = roles.length > 1 && roles.every(([, role]) => role === roles[0][1])
+      ? "共同" + roles[0][1]
+      : roles.map(([i, role]) => (routes.length === 1 ? "" : i ? "蓝线" : "红线") + role).join(" / ");
+    return label + " · " + pin.place;
+  }
+  endpoints.forEach(pin => { pin.name = endpointName(pin, -1); });
+  const allPoints = [...routes.flatMap(route => route.points.map(point => ({ ...point, route: route.index }))),
+    ...data.nearby.map(point => ({ ...point, route: -1, nearby: true }))];
+  const unique = new Map();
+  for (const point of allPoints) {
+    if (endpoints.some(pin => close(pin.point, point.point) && (pin.place === point.name || point.kind === "ticket"))) continue;
+    const key = point.name + point.point.map(number => number.toFixed(4)).join(",");
+    const existing = unique.get(key);
+    if (!existing || (point.kind === "ticket" && existing.kind !== "ticket")) {
+      unique.set(key, { ...point, routes: new Set([...(existing?.routes || []), point.route]) });
+    } else {
+      existing.routes.add(point.route);
+    }
+  }
+  const pins = [...endpoints, ...unique.values()];
+  const markers = [...pins, ...(data.place_labels || [])
+    .filter(p => !pins.some(pin => (pin.place || pin.name) === p.name && close(pin.point, p.point)))
+    .map(point => ({ ...point, kind: "background", routes: new Set([-1]) }))].map(point => {
+    const group = element("g", {"data-marker": point.kind }, get("markers"));
+    const markerText = element("text", { x: 0, y: 0 }, group);
+    const title = element("title", {}, group);
+    title.textContent = point.name;
+    if (point.kind === "endpoint" || point.kind === "ticket") {
+      element("circle", { cx: 0, cy: 0, r: 4.7 }, group);
+    } else if (point.kind !== "background") {
+      const glyph = element("text", { x: -4, y: 4 }, group);
+      glyph.textContent = symbols[point.kind];
+    }
+    markerText.textContent = point.name;
+    group.addEventListener("click", () => {
+      info.textContent = [point.name, data.kinds[point.kind], point.detail].filter(Boolean).join(" · ");
+      if (point.source) {
+        const link = document.createElement("a");
+        link.href = point.source;
+        link.target = "_blank";
+        link.rel = "noopener";
+        link.textContent = " 来源";
+        info.append(link);
+      }
+    });
+    return { ...point, position: project(point.point), group, label: markerText };
+  });
+  function legend(mark, name, color) {
+    const row = document.createElement("span");
+    const icon = document.createElement("span");
+    icon.className = "hike-swatch";
+    if (color) icon.dataset.color = color;
+    icon.textContent = mark;
+    row.append(icon, name);
+    get("legend").append(row);
+  }
+  for (const route of routes) legend("", route.name, route.color);
+  legend(symbols.endpoint, data.kinds.endpoint);
+
+  function trig() {
+    const radians = angle * Math.PI / 180;
+    return [Math.cos(radians), Math.sin(radians)];
+  }
+  function rotate([x, y], cos, sin) {
+    return [cos * x - sin * y, sin * x + cos * y];
+  }
+  function schedule() {
+    if (!frame) frame = requestAnimationFrame(draw);
+  }
+  function fit(positions) {
+    const [cos, sin] = trig();
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (const point of positions) {
+      const [x, y] = rotate(point, cos, sin);
+      minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+      minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+    }
+    center = rotate([(minX + maxX) / 2, (minY + maxY) / 2], cos, -sin);
+    scale = Math.min(256 * 2 ** 18, Math.max(256, Math.min(
+      Math.max(100, width - 96) / Math.max(1e-7, maxX - minX),
+      Math.max(100, height - 96) / Math.max(1e-7, maxY - minY)
+    )));
+    if (selected < 0) overviewScale = scale;
+    schedule();
+  }
+  function updateHeading(rotation) {
+    arrow.style.transform = "rotate(" + rotation + "deg)";
+    north.setAttribute("aria-label", "拖动旋转，点击恢复北朝上；当前顺时针 " + Math.round(rotation) + " 度");
+  }
+  function routeMask(cos, sin) {
+    // Sample visible strokes at 6 px intervals. A grid keeps label placement
+    // independent of the number of GPX points once it has been built.
+    const cell = 6, cols = Math.ceil(width / cell), rows = Math.ceil(height / cell);
+    const mask = new Uint8Array(rows * cols);
+    for (const route of routes) route.pieces.forEach((piece, i) => {
+      if (route.lines[i].style.display === "none") return;
+      let u, v;
+      for (const point of piece) {
+        const dx = (point[0] - center[0]) * scale, dy = (point[1] - center[1]) * scale;
+        const x = width / 2 + dx * cos - dy * sin, y = height / 2 + dx * sin + dy * cos;
+        if (u !== undefined && Math.max(u, x) >= 0 && Math.min(u, x) < width &&
+            Math.max(v, y) >= 0 && Math.min(v, y) < height) {
+          const count = Math.min(2048, Math.max(1, Math.ceil(Math.hypot(x - u, y - v) / cell)));
+          for (let k = 0; k <= count; k++) {
+            const a = Math.floor((u + (x - u) * k / count) / cell);
+            const b = Math.floor((v + (y - v) * k / count) / cell);
+            if (a >= 0 && a < cols && b >= 0 && b < rows) mask[b * cols + a] = 1;
+          }
+        }
+        u = x; v = y;
+      }
+    });
+    return (left, top, right, bottom) => {
+      let count = 0;
+      for (let j = Math.max(0, Math.floor((top - 4) / cell)); j <= Math.min(rows - 1, Math.floor((bottom + 4) / cell)); j++)
+        for (let i = Math.max(0, Math.floor((left - 4) / cell)); i <= Math.min(cols - 1, Math.floor((right + 4) / cell)); i++)
+          count += mask[j * cols + i];
+      return count;
+    };
+  }
+  function drawMarkers(cos, sin) {
+    const bounds = [[width - 59, 0, width, 59]];
+    const overlapsRoute = routeMask(cos, sin);
+    for (const marker of markers) {
+      const isMain = marker.kind === "endpoint";
+      const matches = selected < 0 || marker.routes.has(-1) || marker.routes.has(selected);
+      const transformed = rotate(marker.position.map((value, index) => value - center[index]), cos, sin);
+      const x = width / 2 + transformed[0] * scale, y = height / 2 + transformed[1] * scale;
+      const visible = matches && x > 6 && x < width - 6 && y > 11 && y < height - 8;
+      const detailed = scale >= overviewScale * 1.25;
+      const show = visible && (!marker.nearby || detailed) && (marker.kind !== "background" || scale >= overviewScale * .9);
+      marker.group.style.display = show ? "" : "none";
+      if (!show) continue;
+      marker.group.setAttribute("transform", "translate(" + x + "," + y + ")");
+      if (isMain) marker.label.textContent = endpointName(marker, selected);
+      marker.label.style.display = "";
+      if (marker.measured !== marker.label.textContent || !marker.textWidth) {
+        marker.measured = marker.label.textContent;
+        marker.textWidth = Math.max(12, marker.label.getComputedTextLength() + 3);
+      }
+      const textWidth = marker.textWidth;
+      const clamped = Math.max(3, Math.min(width - textWidth - 3, x - textWidth / 2)) - x;
+      const placements = [[9, -8], [-9 - textWidth, -8], [9, 18], [-9 - textWidth, 18],
+                          [clamped, -13], [clamped, 25]];
+      if (isMain) placements.push([clamped, -34], [clamped, 46], [clamped, 67]);
+      let location, best = Infinity;
+      for (const [dx, dy] of placements) {
+        const left = x + dx, top = y + dy - 13, right = left + textWidth, bottom = top + 16;
+        if (left < 2 || right > width - 2 || top < 2 || bottom > height - 2 ||
+            bounds.some(([l, t, r, b]) => left < r + 2 && right > l - 2 && top < b + 2 && bottom > t - 2)) continue;
+        const hits = overlapsRoute(left, top, right, bottom);
+        if (hits < best) { best = hits; location = [dx, dy]; }
+        if (!hits) break;
+      }
+      if (best && (marker.kind === "background" || marker.nearby)) location = null;
+      marker.label.style.display = location ? "" : "none";
+      if (!location && !isMain) marker.group.style.display = "none";
+      if (location) {
+        marker.label.setAttribute("x", location[0]);
+        marker.label.setAttribute("y", location[1]);
+        bounds.push([x + location[0], y + location[1] - 13, x + location[0] + textWidth, y + location[1] + 3]);
+      }
+    }
+  }
+  function draw() {
+    frame = 0;
+    const [cos, sin] = trig();
+    const a = scale * cos, b = scale * sin;
+    world.setAttribute("transform", "matrix(" + [a, b, -b, a,
+      width / 2 - a * center[0] + b * center[1], height / 2 - b * center[0] - a * center[1]].join(" ") + ")");
+    if (!satellite) updateHeading(angle);
+    const active = activeSegments();
+    for (const route of routes) {
+      const seen = new Set();
+      route.lines.forEach((path, index) => {
+        const showRoute = selected < 0 || selected === route.index;
+        const showSegment = route !== active || segmentIndex < 0 || segmentIndex === index;
+        path.style.opacity = showRoute && showSegment ? "1" : "0.26";
+        const key = route.keys[index];
+        path.style.display = !showRoute || seen.has(key) || (!showSegment && key === route.keys[segmentIndex]) ? "none" : "";
+        if (path.style.display !== "none") seen.add(key);
+      });
+    }
+    modes.forEach(({ index, button }) => button.setAttribute("aria-pressed", String(index === selected)));
+    drawMarkers(cos, sin);
+  }
+
+  function localPoint(event) {
+    const bounds = map.getBoundingClientRect();
+    return [event.clientX - bounds.left - width / 2, event.clientY - bounds.top - height / 2];
+  }
+  function zoomAt(previous, current, factor) {
+    const [cos, sin] = trig();
+    const nextScale = Math.max(256, Math.min(256 * 2 ** 21, scale * factor));
+    const from = rotate(previous.map(value => value / scale), cos, -sin);
+    const to = rotate(current.map(value => value / nextScale), cos, -sin);
+    center = center.map((value, index) => value + from[index] - to[index]);
+    scale = nextScale;
+    schedule();
+  }
+  map.addEventListener("wheel", event => {
+    event.preventDefault();
+    const point = localPoint(event);
+    zoomAt(point, point, Math.exp(-Math.max(-160, Math.min(160, event.deltaY)) * .0028));
+  }, { passive: false });
+  map.addEventListener("pointerdown", event => {
+    if (event.button !== 0 || event.target.closest("[data-marker]")) return;
+    pointers.set(event.pointerId, localPoint(event));
+    if (event.isTrusted) map.setPointerCapture(event.pointerId);
+  });
+  map.addEventListener("pointermove", event => {
+    if (!pointers.has(event.pointerId)) return;
+    const previous = [...pointers.values()];
+    pointers.set(event.pointerId, localPoint(event));
+    const current = [...pointers.values()];
+    if (current.length === 1) zoomAt(previous[0], current[0], 1);
+    if (current.length !== 2) return;
+    const middle = ([a, b]) => a.map((value, index) => (value + b[index]) / 2);
+    const span = ([a, b]) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    zoomAt(middle(previous), middle(current), span(current) / Math.max(1, span(previous)));
+  });
+  for (const name of ["lostpointercapture", "pointerup", "pointercancel"]) {
+    map.addEventListener(name, event => pointers.delete(event.pointerId));
+  }
+
+  function turn(delta) {
+    if (satellite) { satellite.rotate(delta); return; }
+    angle = (angle + delta + 360) % 360;
+    schedule();
+  }
+  function needleAngle(event) {
+    const box = north.getBoundingClientRect();
+    return Math.atan2(event.clientY - box.top - box.height / 2, event.clientX - box.left - box.width / 2) * 180 / Math.PI;
+  }
+  let compassDrag = null, suppressReset = false;
+  north.addEventListener("pointerdown", event => {
+    if (event.button !== 0) return;
+    compassDrag = { x: event.clientX, y: event.clientY, angle: needleAngle(event) };
+    suppressReset = false;
+    if (event.isTrusted) north.setPointerCapture(event.pointerId);
+  });
+  north.addEventListener("pointermove", event => {
+    if (!compassDrag || (!suppressReset && Math.hypot(event.clientX - compassDrag.x, event.clientY - compassDrag.y) < 5)) return;
+    const next = needleAngle(event);
+    turn((next - compassDrag.angle + 540) % 360 - 180);
+    compassDrag.angle = next;
+    suppressReset = true;
+  });
+  for (const name of ["lostpointercapture", "pointerup", "pointercancel"]) {
+    north.addEventListener(name, () => { compassDrag = null; });
+  }
+  north.addEventListener("keydown", event => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    turn(event.key === "ArrowLeft" ? -15 : 15);
+  });
+  north.addEventListener("click", () => {
+    if (suppressReset) { suppressReset = false; return; }
+    if (satellite) { satellite.reset(); return; }
+    angle = 0;
+    schedule();
+  });
+  attribution.hidden = !data.osm;
+  if (root.dataset.inline === "false") {
+    const settings = document.getElementById("hike-satellite-settings");
+    if (settings && window.hikeSatellite) {
+      const container = get("satellite");
+      container.hidden = false;
+      container.style.visibility = "hidden";
+      window.hikeSatellite(container, routes, pins, JSON.parse(settings.textContent), updateHeading).then(adapter => {
+        satellite = adapter;
+        satellite.focus(selected, segmentIndex);
+        container.style.visibility = "";
+        map.style.visibility = "hidden";
+        attribution.hidden = true;
+      }).catch(() => {
+        container.hidden = true;
+        info.textContent = "卫星图暂未加载，当前显示地形参考图。";
+      });
+    }
+  }
+  new ResizeObserver(() => {
+    width = map.clientWidth; height = map.clientHeight;
+    if (!width || !height) return;
+    map.setAttribute("viewBox", "0 0 " + width + " " + height);
+    const active = activeSegments();
+    fit(active && segmentIndex >= 0 ? active.pieces[segmentIndex]
+        : active ? active.geometry : routes.flatMap(route => route.geometry));
+  }).observe(map);
+})();
+</script>

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>@@TITLE@@</title>
+  <style>
+    :root { color-scheme: light; --background:#fff; --foreground:#19202b; --muted:#eaeaea; --muted-foreground:#727f8e; --red:#ff4141; --blue:#1883fe; font-family:system-ui,"Microsoft YaHei",sans-serif; }
+    * { box-sizing:border-box; }
+    body { margin:0; color:var(--foreground); line-height:1.65; }
+    main { max-width:890px; padding:0 24px; margin:2rem auto 3rem; overflow-wrap:anywhere; }
+    h2 { margin:1.55rem 0 .3rem; font-size:1.24rem; line-height:1.4; }
+    h3 { margin:0 0 .55rem; font-size:1.07rem; }
+    h2:first-child { margin-top:0; }
+    p { margin:.65rem 0; }
+    h2 + p { margin-top:.25rem; }
+    strong, th { font-weight:650; }
+    ul { margin:.25rem 0; padding-left:1.45em; }
+    li { margin:.28rem 0; }
+    a { color:#145dd5; text-underline-offset:.18em; text-decoration:none; }
+    a:hover { text-decoration:underline; }
+    table { border-collapse:collapse; width:100%; table-layout:fixed; font-size:.94rem; margin:.6rem 0 1rem; font-variant-numeric:tabular-nums; }
+    td, th { text-align:left; vertical-align:top; padding:.66rem .45rem; border-bottom:1px solid #e8ebef; }
+    th { border-color:#cdd3db; }
+    td:first-child, th:first-child { padding-left:0; }
+    td:last-child, th:last-child { padding-right:0; }
+    tr > :nth-last-child(-n+2), .comparison tr > :nth-child(2) { text-align:right; }
+    .comparison tr > :first-child { width:38%; }
+    .schedule tr > :first-child { width:15%; }
+    .schedule tr > :nth-child(2) { width:51%; }
+    button, select { border:1px solid #dce1e7; border-radius:8px; padding:.4rem .72rem; background:white; min-height:35px; color:inherit; font:inherit; cursor:pointer; }
+    button:hover, select:hover { background:#f4f7fa; }
+    button:focus-visible, select:focus-visible { outline:3px solid #97cfff; }
+    .hike-tools { font-size:.88rem; }
+    .hike-controls, .hike-controls label { min-width:0; max-width:100%; }
+    .hike-controls button { max-width:100%; overflow-wrap:anywhere; }
+    .hike-controls select { display:block; }
+    [data-section-label] { font-size:.88rem; }
+    @media(max-width:540px) {
+      main { margin:1rem auto; padding:0 12px; font-size:.94rem; }
+      table { font-size:.82rem; }
+      td, th { padding:.55rem .2rem; }
+      .comparison tr > :first-child { width:32%; }
+      .schedule tr > :first-child { width:15%; }
+      .schedule tr > :nth-child(2) { width:44%; }
+      .hike-controls button { min-height:44px; }
+    }
+    @media print { .hike-frame, table, li, tr { break-inside:avoid; } .hike-tools { display:none !important; } }
+  </style>
+</head>
+<body>
+  <!--HIKE_SATELLITE_CONFIG-->
+  <script>@@SATELLITE@@</script>
+  <main>@@MAIN@@</main>
+</body>
+</html>
